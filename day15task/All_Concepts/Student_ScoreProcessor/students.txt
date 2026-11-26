@@ -1,0 +1,7 @@
+Student Results
+Rahul : 75
+Priya : 45
+Arun : 85
+Sneha : 60
+Kiran : 40
+Average Marks: 61

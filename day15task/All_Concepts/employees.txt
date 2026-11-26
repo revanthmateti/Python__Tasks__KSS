@@ -1,0 +1,4 @@
+revanth : 40.0
+sujay : 30.0
+pogu : 20.0
+abhi : 10.0
