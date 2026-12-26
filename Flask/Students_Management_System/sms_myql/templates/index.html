@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Management System</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="app">
+<aside>
+  <h2>Student Management System</h2>
+  <p>Signed in as <strong>{{ user }}</strong></p>
+  <form method="post" action="{{ url_for('logout') }}"><button class="plain">Log out</button></form>
+</aside>
+<main>
+  <section class="stats">
+    <div class="tile t1">Total students<b id="count">0</b></div>
+    <div class="tile t2">Departments<b id="depts">0</b></div>
+    <div class="tile chart">Students by department<div id="bars"></div></div>
+  </section>
+  <div class="bar">
+    <input id="search" type="search" placeholder="Search by student name" aria-label="Search by student name">
+    <button id="add">Add student</button>
+  </div>
+  <p id="message" role="status"></p>
+  <div class="scroll"><table>
+    <thead><tr><th>ID</th><th>First name</th><th>Last name</th><th>Email</th><th>Age</th><th>Gender</th><th>Department</th><th>Class / group</th><th>Languages</th><th>Actions</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</main>
+
+<dialog id="editor">
+  <form id="form">
+    <h2 id="title"></h2>
+    <label>First name<input name="first_name" required></label>
+    <label>Last name<input name="last_name" required></label>
+    <label>Email<input name="email" type="email" required></label>
+    <label>Age<input name="age" type="number" min="1" max="120" required></label>
+    <label>Gender<select name="gender" required><option value="">Select</option><option>Female</option><option>Male</option><option>Other</option></select></label>
+    <label>Department<input name="department" required></label>
+    <label>Class / group<input name="class_group" required></label>
+    <label>Programming languages (optional)<input name="languages" placeholder="Python, Java"></label>
+    <p class="error" id="form-error" role="alert"></p>
+    <div class="actions"><button type="button" class="plain" data-close>Cancel</button><button>Save student</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirm">
+  <h2>Delete student?</h2>
+  <p id="who"></p>
+  <p class="error" id="delete-error" role="alert"></p>
+  <div class="actions"><button class="plain" data-close>Cancel</button><button class="danger" id="yes">Delete student</button></div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const fields = ["first_name","last_name","email","age","gender","department","class_group","languages"];
+const form = $("form");
+let editId = null, deleteId = null, latest = 0, timer;
+
+async function api(path = "", method = "GET", body) {
+  const r = await fetch("/api/students" + path, {
+    method, headers: body ? {"Content-Type": "application/json"} : {},
+    body: body && JSON.stringify(body)
+  });
+  if (r.status === 401) location.href = "/login";
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(Array.isArray(data.detail)
+    ? data.detail.map(e => `${e.loc.at(-1)}: ${e.msg}`).join("; ")
+    : data.detail || "Request failed");
+  return data;
+}
+
+function button(text, cls, action) {
+  const b = document.createElement("button");
+  b.textContent = text; b.className = cls; b.onclick = action;
+  return b;
+}
+
+async function load() {
+  const run = ++latest, term = $("search").value.trim();
+  try {
+    const list = await api("?name=" + encodeURIComponent(term));
+    if (run !== latest) return;  // ignore out-of-date search results
+    stats(term ? await api() : list);
+    if (run !== latest) return;
+    $("rows").replaceChildren(...list.map(s => {
+      const tr = document.createElement("tr");
+      ["id", ...fields].forEach(k => tr.insertCell().textContent = s[k]);
+      const av = document.createElement("span");
+      av.className = "avatar";
+      av.textContent = (s.first_name[0] + s.last_name[0]).toUpperCase();
+      tr.cells[1].prepend(av);
+      tr.insertCell().append(
+        button("Edit", "small plain", () => openEditor(s)),
+        button("Delete", "small danger", () => openDelete(s)));
+      return tr;
+    }));
+    if (!list.length) {
+      const cell = $("rows").insertRow().insertCell();
+      cell.colSpan = 10;
+      cell.textContent = term ? "No student matches that name." : "No students yet. Select Add student.";
+    }
+  } catch (e) { $("message").textContent = e.message; }
+}
+
+function stats(all) {
+  const by = {};
+  all.forEach(s => { const d = s.department.toUpperCase(); by[d] = (by[d] || 0) + 1; });
+  $("count").textContent = all.length;
+  $("depts").textContent = Object.keys(by).length;
+  $("bars").replaceChildren(...Object.entries(by).map(([d, n]) => {
+    const row = document.createElement("div"), bar = document.createElement("i");
+    bar.style.width = (60 * n / all.length) + "%";
+    row.append(d, bar, n);
+    return row;
+  }));
+}
+
+function openEditor(s) {
+  form.reset();
+  editId = s ? s.id : null;
+  if (s) fields.forEach(k => form.elements[k].value = s[k]);
+  $("title").textContent = s ? "Edit student" : "Add student";
+  $("form-error").textContent = "";
+  $("editor").showModal();
+}
+
+function openDelete(s) {
+  deleteId = s.id;
+  $("who").textContent = `${s.first_name} ${s.last_name} (${s.email}) will be removed.`;
+  $("delete-error").textContent = "";
+  $("confirm").showModal();
+}
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  const student = Object.fromEntries(new FormData(form));
+  student.age = Number(student.age);
+  try {
+    await api(editId ? "/" + editId : "", editId ? "PUT" : "POST", student);
+    $("editor").close();
+    $("message").textContent = editId ? "Student updated." : "Student saved.";
+    load();
+  } catch (err) { $("form-error").textContent = err.message; }
+};
+
+$("yes").onclick = async () => {
+  try {
+    await api("/" + deleteId, "DELETE");
+    $("confirm").close();
+    $("message").textContent = "Student deleted.";
+    load();
+  } catch (err) { $("delete-error").textContent = err.message; }
+};
+
+$("add").onclick = () => openEditor();
+$("search").oninput = () => { clearTimeout(timer); timer = setTimeout(load, 250); };
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+load();
+</script>
+</body></html>

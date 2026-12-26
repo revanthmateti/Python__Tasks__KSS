@@ -20,12 +20,7 @@ The students table is created automatically when sms_mysql.py connects
 successfully to the database.
 
 STEP 2 - SET YOUR MYSQL PASSWORD
-Open sms_mysql.py and replace YOUR_PASSWORD in DATABASE_URL with your
-own MySQL root password:
-    mysql+pymysql://root:YOUR_PASSWORD@localhost:3306/student_db
-
-Do not share your password. If it contains URL-reserved characters such
-as @, URL-encode those characters.
+Open sms_mysql.py and set DB_PASSWORD to your MySQL root password.
 
 STEP 3 - INSTALL PACKAGES
 Open CMD in this project folder:
@@ -50,7 +45,7 @@ Frontend: http://127.0.0.1:5001
 STEP 6 - VERIFY MYSQL DATA
 In MySQL Workbench:
     USE student_db;
-    SELECT * FROM students;
+    SELECT * FROM student_records;
 
 Student records are stored in MySQL and remain after the backend restarts.
 
@@ -58,3 +53,8 @@ IMPORTANT
 This project creates the students TABLE automatically, but the student_db
 DATABASE must be created first. The password in sms_mysql.py must match
 your local MySQL root password.
+
+LOGIN AND FEATURES
+Choose "Create account" on first use (stored hashed in users.json).
+Add, edit, delete in pop-ups; search by name; email must be unique.
+Data is now in the student_records table: SELECT * FROM student_records;
