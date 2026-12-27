@@ -1,38 +1,53 @@
-STUDENT MANAGEMENT SYSTEM — NO LOGIN VERSION
+STUDENT DIRECTORY
+=================
 
-The landing page, login page and logout flow have been removed.
-Opening http://127.0.0.1:5001 opens the student dashboard directly.
+A responsive student directory built with Python Flask, SQLite, HTML, CSS and JavaScript.
 
-Files:
-- app.py: Flask frontend and API proxy (no login/session)
-- sample.py: FastAPI CRUD API
-- templates/index.html: single-page student dashboard
-- static/style.css: page styling
-- requirements.txt: dependencies
+FEATURES
+--------
+* Sign-in page before opening the student dashboard.
+* Login accepts any non-empty User ID and Password (demo login; no account database).
+* Logout returns to the sign-in page.
+* Dashboard and student APIs are protected by the login session.
+* Add, view, search, edit and delete student profiles.
+* Dashboard cards show total students and unique departments.
+* Click the Departments card to view each department and its student count.
+* Data is stored in students.db and remains available after restarting.
 
-RUN IN WINDOWS CMD
+RUN ON WINDOWS
+--------------
+1. Extract this ZIP file.
+2. Open the extracted Student_Management_Pro folder.
+3. Open Command Prompt or PowerShell in this folder.
+4. Create and activate the virtual environment:
 
-1. Open CMD in this project folder:
-   cd /d C:\path\to\sms_no_login
+   python -m venv venv
+   venv\\Scripts\\activate
 
-2. Install packages:
+5. Install the requirement:
+
    python -m pip install -r requirements.txt
 
-3. CMD WINDOW 1 — start backend:
-   python -m uvicorn sample:app --reload
-   Keep this window open.
-   API docs: http://127.0.0.1:8000/docs
+6. Start the application:
 
-4. CMD WINDOW 2 — start frontend:
-   cd /d C:\path\to\sms_no_login
    python app.py
 
-5. Open browser:
-   http://127.0.0.1:5001
+7. Open http://127.0.0.1:5001 in your browser.
+8. Enter any User ID and any Password, then select Continue.
 
-Features: add student modal, edit modal, delete confirmation,
-search by full student name, unique email validation, student table.
+IMPORTANT LOGIN NOTE
+--------------------
+This login is a demonstration gate as requested: it checks that both fields
+are filled in, but it does not verify a registered account or provide
+production-grade authentication. Do not use it to protect real or sensitive
+student information without adding real user accounts, password hashing,
+CSRF protection and a production secret key.
 
-IMPORTANT:
-The supplied sample.py stores records in a Python list (in memory), not MySQL.
-Records reset when the FastAPI backend restarts.
+DATA
+----
+Student information is saved in students.db in this folder. The database is
+created automatically. To reset all records, stop the app and delete
+students.db; it will be recreated automatically.
+
+Requires Python 3.10 or newer. Internet is only needed for first-time Flask
+installation and optional Google Fonts.
